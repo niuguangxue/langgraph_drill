@@ -17,11 +17,12 @@ from typing import TypedDict, Annotated
 from langchain_openai import ChatOpenAI
 from langgraph.graph import StateGraph, START, END
 from langgraph.graph.message import add_messages
+from langgraph.graph import MessagesState
 
 
-class State(TypedDict):
-    # 用 add_messages 作 reducer：节点返回新消息时是「追加」，不是覆盖
-    messages: Annotated[list, add_messages]
+# class State(TypedDict):
+#     # 用 add_messages 作 reducer：节点返回新消息时是「追加」，不是覆盖
+#     messages: Annotated[list, add_messages]
 
 
 model = ChatOpenAI(
@@ -32,13 +33,13 @@ model = ChatOpenAI(
 )
 
 
-def ask_llm(state: State):
+def ask_llm(state: MessagesState):
     """一个节点 = 调一次模型。"""
     reply = model.invoke(state["messages"])   # 把现有全部消息交给模型
     return {"messages": [reply]}              # 返回增量，add_messages 会追加
 
 
-builder = StateGraph(State)
+builder = StateGraph(MessagesState)
 builder.add_node("ask_llm", ask_llm)
 builder.add_edge(START, "ask_llm")
 builder.add_edge("ask_llm", END)
