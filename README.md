@@ -1,16 +1,24 @@
 # LangGraph 入门
 
-LangGraph 是 LangChain 团队的低层编排框架：用「图」描述有状态的多步流程。和链（Chain）相比，它多了分支、循环和可持久化的状态。
+LangGraph 是一个编排 Agent 的工具：把做事步骤画成一张**流程图**，让程序按图一步步走。
+
+它比普通的「一条线走到底」强在三点：能**分叉**（看情况走不同路径）、能**绕圈**（没做好就再来一遍）、能**存档**（中途停下，下次接着走）。
 
 ![LangGraph 核心概念](./langgraph-overview.png)
 
-核心概念只有四个：
+## 四个名词
 
-- **State**：贯穿整次运行的类型化字典。字段用 `Annotated[类型, reducer]` 指定合并方式，默认覆盖，配 `operator.add` 则追加。
-- **Node**：一个普通函数。入参是 state，返回值是「增量」dict。
-- **Edge**：`add_edge` 固定下一步；`add_conditional_edges` 用路由函数读 state 决定走哪条边，连回前面的节点就形成循环。
-- **compile()**：把 builder 编译成可执行图，之后用 `invoke()` 或 `stream()` 运行；挂上 checkpointer 后按 `thread_id` 存档，可接着上次的 state 继续跑。
+- **State（状态）**：整个流程共用的一张「数据表」，每个步骤都能从里面读东西、往里写东西。比如读完表里的 `messages` 再往里面加一条。
+- **Node（节点）**：流程上的一个「步骤」，就是一个普通函数。它收到当前的状态表，返回这次要改的内容。
+- **Edge（边）**：决定下一步去哪。`add_edge` 是固定走；`add_conditional_edges` 是先看一眼状态，再决定走哪条路——如果指回前面的步骤，就是绕圈。
+- **compile（编译）**：把画好的图变成能实际运行的 `graph`，然后 `invoke()` 一调用，整张图就跑起来了。
 
-典型流程：`StateGraph(State)` 建图 → `add_node` 加节点 → `add_edge` / `add_conditional_edges` 连边 → `compile()` 编译 → `invoke(initial_state)` 运行。
+## 写法就五步
 
-适合场景：工具调用循环（ReAct）、带质检重试的流水线、需要暂停或恢复的长任务。
+1. `StateGraph(State)` 先准备一张空白图
+2. `add_node` 把步骤放上去
+3. `add_edge` / `add_conditional_edges` 把箭头连起来
+4. `compile()` 编译成能跑的图
+5. `invoke(初始状态)` 跑一次
+
+举个例子，你问模型「12 乘以 7 是多少」：模型说「我要用计算器」，程序就去算，算完再把结果交回模型，这来来回回就是一个圈——这正是 LangGraph 最常干的事。
