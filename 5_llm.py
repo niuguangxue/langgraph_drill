@@ -47,6 +47,6 @@ builder.add_edge("ask_llm", END)
 graph = builder.compile()
 
 out = graph.invoke({"messages": [{"role": "user", "content": "用一句话解释什么是 LangGraph。"}]})
-print("提前：", out["messages"][0].content)
+print("提问：", out["messages"][0].content)
 print("模型回答：", out["messages"][-1].content)
 print("state 里共", len(out["messages"]), "条消息")   # HumanMessage + AIMessage = 2
