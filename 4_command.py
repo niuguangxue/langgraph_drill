@@ -30,17 +30,12 @@ def judge(state: State) -> Command[Literal["pass_node", "fail_node"]]:
                    goto=goto
                    )
 
-    return {}
-
-
 def pass_node(state: State):
     return {"result": f"{state['score']} 分，及格"}
 
 
 def fail_node(state: State):
     return {"result": f"{state['score']} 分，不及格"}
-
-
 
 # ---------- 建图 ----------
 builder = StateGraph(State)
